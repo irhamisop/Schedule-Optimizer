@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schedule Optimizer — Build Your Perfect Semester</title>
+  <meta name="description" content="The most advanced, free schedule optimizer for university students. Add your courses, find conflict-free combinations, and visualize your ideal week." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ==================== SETUP OVERLAY ==================== -->
+<div id="setup-overlay" class="setup-overlay">
+  <!-- Author Tag -->
+  <a href="https://www.linkedin.com/in/irhamisop" target="_blank" class="author-tag">
+    <span class="by">Crafted by</span>
+    <span class="name">Irham Kapadiya</span>
+  </a>
+
+  <div class="setup-card">
+
+    <!-- Step 1: Hero -->
+    <div id="step-hero" class="wizard-step active">
+      <h1 class="hero-title">Optimize Your<br>Semester.</h1>
+      <p class="hero-subtitle">Add your courses and sections, and we'll find every conflict-free combination — ranked by fewest campus days, latest start, and minimal gaps.</p>
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <button class="btn btn-primary" onclick="nextStep('hero','input-method')">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 10h12m-4-5l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Get Started
+        </button>
+        <button class="btn btn-secondary" onclick="loadDemo()">Try a Demo</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Choose Input Method -->
+    <div id="step-input-method" class="wizard-step">
+      <h2 style="font-family:'Outfit',sans-serif; font-size:1.5rem; margin-bottom:0.5rem;">How do you want to add courses?</h2>
+      <p class="hero-subtitle" style="margin-bottom:0;">Choose the method that works best for you.</p>
+      <div class="method-grid">
+        <div class="method-card" onclick="nextStep('input-method','manual')">
+          <div class="icon">✍️</div>
+          <div class="title">Manual Entry</div>
+          <div class="desc">Add courses and sections one by one with a clean form.</div>
+        </div>
+        <div class="method-card" onclick="nextStep('input-method','bulk')">
+          <div class="icon">⚡</div>
+          <div class="title">Smart Paste / Upload</div>
+          <div class="desc">Paste raw text from your portal or upload a CSV file.</div>
+        </div>
+      </div>
+      <button class="btn btn-ghost" style="margin-top:1.5rem;" onclick="nextStep('input-method','hero')">← Back</button>
+    </div>
+
+    <!-- Step 3a: Manual Entry -->
+    <div id="step-manual" class="wizard-step">
+      <h2 style="font-family:'Outfit',sans-serif; font-size:1.3rem; margin-bottom:1.5rem;">Your Courses</h2>
+      <div id="manual-course-list" style="max-height:380px; overflow-y:auto; margin-bottom:1.25rem;">
+        <!-- Rendered by JS -->
+      </div>
+      <div style="display: flex; gap: 0.75rem; flex-wrap:wrap;">
+        <button class="btn btn-secondary" onclick="openCourseModal()">+ Add Course</button>
+        <button class="btn btn-primary" onclick="finishSetup()">Finalize & View Schedule →</button>
+      </div>
+      <button class="btn btn-ghost" style="margin-top:1rem;" onclick="nextStep('manual','input-method')">← Back</button>
+    </div>
+
+    <!-- Step 3b: Bulk Import -->
+    <div id="step-bulk" class="wizard-step">
+      <h2 style="font-family:'Outfit',sans-serif; font-size:1.3rem; margin-bottom:0.5rem;">Smart Import</h2>
+      <p class="hero-subtitle" style="margin-bottom:1rem;">Paste course info from your university portal, or upload a text/CSV file.</p>
+      
+      <div style="background: rgba(255,255,255,0.03); padding: 12px 16px; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.15); margin-bottom: 1.25rem; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.6;">
+        <strong style="color:var(--text-primary);">Format Guide:</strong><br>
+        Group sections under their course code and name. You can copy/paste directly from your portal or upload a <code>.txt</code> or <code>.csv</code> file.
+        <ul style="margin-top: 4px; padding-left: 1.2rem;">
+          <li><strong>Course Header:</strong> <code>MATH 101 Calculus I</code></li>
+          <li><strong>Sections:</strong> <code>Sec 01 Mon/Wed 10:00 - 11:20</code></li>
+        </ul>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Course Data</label>
+        <textarea id="bulk-input" rows="10" placeholder="MATH 101 Calculus I
+Sec 01  Mon/Wed  10:00 - 11:20
+Sec 02  Tue/Thu  13:00 - 14:20
+
+CS 201 Data Structures
+Sec 01  Mon/Wed/Fri  09:00 - 09:50
+Sec 02  Tue/Thu  14:00 - 15:20"></textarea>
+      </div>
+      <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="processBulk()">Import & Continue</button>
+        <label class="btn btn-secondary" style="cursor:pointer;">
+          📎 Upload File
+          <input type="file" accept=".txt,.csv,.json" class="hidden" onchange="handleFileUpload(event)">
+        </label>
+      </div>
+      <button class="btn btn-ghost" style="margin-top:1rem;" onclick="nextStep('bulk','input-method')">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APP SHELL ==================== -->
+<div class="app-container">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="brand-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h10M4 18h7" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </div>
+        <span class="brand-title">Schedule Optimizer</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-sm" onclick="showSetup()">✏️ Edit</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearData()">🗑️ Clear</button>
+        <button class="btn btn-primary btn-sm" id="btn-optimize" onclick="runOptimizer()">
+          🎯 Find Best Schedules
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="app-main">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>Your Courses</h2>
+        <button class="btn btn-ghost btn-sm" onclick="openCourseModal()">+ Add</button>
+      </div>
+      <div class="courses-list" id="courses-list">
+        <!-- Injected by JS -->
+      </div>
+    </aside>
+
+    <!-- Timetable -->
+    <section class="timetable-area">
+      <div class="timetable-wrap">
+        <div class="timetable-inner" id="timetable">
+          <div class="tt-header-row">
+            <div class="tt-time-gutter"></div>
+            <div class="tt-day-col-header">Monday</div>
+            <div class="tt-day-col-header">Tuesday</div>
+            <div class="tt-day-col-header">Wednesday</div>
+            <div class="tt-day-col-header">Thursday</div>
+            <div class="tt-day-col-header">Friday</div>
+          </div>
+          <div class="tt-body" id="tt-body">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ==================== OPTIMIZER MODAL ==================== -->
+<div id="optimizer-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeModal('optimizer-modal')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>🎯 Best Schedule Options</h2>
+      <button class="modal-close" onclick="closeModal('optimizer-modal')">✕</button>
+    </div>
+    <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 15px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+      <p class="modal-sub" style="margin-bottom:0;">Conflict-free combinations ranked by preferences.</p>
+      <div style="display:flex; gap:16px;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:var(--text-secondary); cursor:pointer;">
+          <input type="checkbox" id="filter-no-friday" onchange="refreshOptimizerResults()" style="width:auto; accent-color:var(--primary);"> No Fridays
+        </label>
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:var(--text-secondary); cursor:pointer;">
+          <input type="checkbox" id="filter-no-early" onchange="refreshOptimizerResults()" style="width:auto; accent-color:var(--primary);"> No 9:00 AM Classes
+        </label>
+      </div>
+    </div>
+    <div id="optimizer-results" class="optimizer-results"></div>
+  </div>
+</div>
+
+<!-- ==================== ADD COURSE MODAL ==================== -->
+<div id="course-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeModal('course-modal')">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <h2 id="course-modal-title">Add Course</h2>
+      <button class="modal-close" onclick="closeModal('course-modal')">✕</button>
+    </div>
+    <div class="input-group">
+      <label class="input-label">Course Code</label>
+      <input type="text" id="input-code" placeholder="e.g. MATH 101">
+    </div>
+    <div class="input-group">
+      <label class="input-label">Course Name</label>
+      <input type="text" id="input-name" placeholder="e.g. Calculus I">
+    </div>
+    <button class="btn btn-primary" style="width:100%;" onclick="saveCourse()">Save Course</button>
+  </div>
+</div>
+
+<!-- ==================== ADD SECTION MODAL ==================== -->
+<div id="section-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeModal('section-modal')">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header">
+      <h2>Add Section</h2>
+      <button class="modal-close" onclick="closeModal('section-modal')">✕</button>
+    </div>
+    <input type="hidden" id="section-course-id">
+    <div class="input-group">
+      <label class="input-label">Section Label</label>
+      <input type="text" id="input-sec-label" placeholder="e.g. Sec 01, Lecture 600">
+    </div>
+    <div class="input-group">
+      <label class="input-label">Instructor (optional)</label>
+      <input type="text" id="input-sec-instructor" placeholder="e.g. Dr. Smith">
+    </div>
+    <div class="input-group">
+      <label class="input-label">Days</label>
+      <div class="days-row" id="days-row">
+        <span class="day-toggle" data-day="Mon" onclick="toggleDay(this)">Mon</span>
+        <span class="day-toggle" data-day="Tue" onclick="toggleDay(this)">Tue</span>
+        <span class="day-toggle" data-day="Wed" onclick="toggleDay(this)">Wed</span>
+        <span class="day-toggle" data-day="Thu" onclick="toggleDay(this)">Thu</span>
+        <span class="day-toggle" data-day="Fri" onclick="toggleDay(this)">Fri</span>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+      <div class="input-group">
+        <label class="input-label">Start Time</label>
+        <input type="time" id="input-sec-start" value="09:00">
+      </div>
+      <div class="input-group">
+        <label class="input-label">End Time</label>
+        <input type="time" id="input-sec-end" value="10:20">
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;" onclick="saveSection()">Add Section</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
