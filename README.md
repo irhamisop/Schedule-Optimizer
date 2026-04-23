@@ -4,7 +4,7 @@
 
 A sleek, browser-based tool that helps university students find the best class schedule. Add your courses and sections, and the optimizer generates every valid combination — ranked by fewest campus days, latest start time, and minimal gaps.
 
-**[🔗 Live Demo](https://schedule-optimizer-eight.vercel.app/)**
+**[🔗 Live Demo](https://schedule-optimizer-topaz.vercel.app/)**
 
 ---
 
